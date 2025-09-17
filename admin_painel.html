@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <!-- ============== METADADOS E LINKS EXTERNOS ============== -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Administração</title>
+    <!-- Tailwind CSS para estilização rápida -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte 'Inter' do Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Biblioteca de ícones Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Biblioteca para renderização de gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- ============== ESTILOS CSS CUSTOMIZADOS ============== -->
+    <style>
+        /* Define as variáveis de cor para todo o site, facilitando a manutenção do tema */
+        :root {
+            --bg-color: #000000;
+            --sidebar-bg: #0D0D0D;
+            --main-bg: #000000;
+            --primary-red: #E50914;
+            --primary-red-glow: rgba(229, 9, 20, 0.4);
+            --card-bg: #121212;
+            --border-color: var(--primary-red);
+            --text-primary: #FFFFFF;
+            --text-secondary: #A0A0A0;
+            --input-bg: #1F1F1F;
+            --input-border: #333;
+            --filter-bg: #1A1A1A;
+            --filter-border: #383838;
+        }
+
+        /* Estilos base para o corpo da página */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--main-bg);
+            color: var(--text-primary);
+        }
+
+        /* Cores de fundo dos componentes principais */
+        .sidebar { background-color: var(--sidebar-bg); }
+        .main-content { background-color: var(--main-bg); }
+
+        /* Estilo dos cards com borda e sombra vermelha (efeito "glow") */
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 0 20px var(--primary-red-glow);
+        }
+
+        /* Cor de fundo do cabeçalho das tabelas */
+        .table-header { background-color: #2a080a; }
+
+        /* Estilos dos botões */
+        .btn-primary {
+            background-color: var(--primary-red);
+            transition: background-color 0.3s, box-shadow 0.3s, transform 0.1s ease-out;
+        }
+        .btn-primary:hover {
+            background-color: #F6121D;
+            box-shadow: 0 0 15px 5px rgba(229, 9, 20, 0.5); /* Efeito de brilho vermelho no hover */
+        }
+        .btn-secondary {
+            background-color: #333;
+            border: 1px solid #555;
+            transition: background-color 0.3s, transform 0.1s ease-out;
+        }
+        .btn-secondary:hover { background-color: #444; }
+        
+        /* Efeito de clique para os botões */
+        .btn-primary:active, .btn-secondary:active, .btn-effect:active {
+             transform: scale(0.97);
+        }
+
+        /* Estilo para o link de navegação ativo na sidebar */
+        .nav-link.active {
+            background-color: var(--primary-red);
+            color: var(--text-primary);
+            border-radius: 8px;
+        }
+        .nav-link.active svg { color: var(--text-primary); }
+        .nav-link:not(.active) svg { color: var(--text-secondary); }
+        .nav-link:hover:not(.active) {
+            background-color: #2a2a2a;
+            border-radius: 8px;
+        }
+        
+        /* Estilização da barra de rolagem */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #2a2a2a; }
+        ::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary-red); }
+
+        /* Estilos para os Modais (pop-ups maiores) */
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background-color: var(--card-bg);
+            border: 1px solid var(--primary-red);
+        }
+        
+        /* Estilos dos inputs de filtro e do botão do select customizado */
+        .filter-input, .custom-select-button {
+            background-color: var(--filter-bg);
+            border: 1px solid var(--filter-border);
+            border-radius: 8px;
+            color: white;
+            padding: 0.6rem 1rem;
+            transition: border-color 0.2s;
+        }
+        .filter-input:hover, .custom-select-button:hover {
+            border-color: #555;
+        }
+        
+        /* Estilos para o dropdown (select) customizado */
+        .custom-select-options {
+            background-color: var(--filter-bg);
+            border: 1px solid var(--filter-border);
+        }
+        .custom-select-options div {
+            transition: background 0.2s ease-in-out;
+        }
+        .custom-select-options div:hover {
+            /* Efeito de degradê vermelho no hover das opções */
+            background: linear-gradient(90deg, rgba(229, 9, 20, 0.35) 0%, rgba(229, 9, 20, 0) 100%);
+            color: var(--text-primary);
+        }
+        
+        /* Estilos para os itens do menu de usuário (cabeçalho) */
+        .user-menu-item {
+            transition: background 0.2s ease-in-out, color 0.2s ease-in-out;
+        }
+        .user-menu-item:hover {
+            background: linear-gradient(90deg, rgba(229, 9, 20, 0.35) 0%, rgba(229, 9, 20, 0) 100%);
+            color: var(--text-primary) !important; /* !important para forçar a cor do texto no hover */
+        }
+
+        /* Animações para as notificações (toast) */
+        .toast-enter { opacity: 0; transform: translateX(100%); }
+        .toast-enter-active { opacity: 1; transform: translateX(0); transition: all 300ms ease-out; }
+        .toast-exit-active { opacity: 0; transform: translateY(-20px); transition: all 300ms ease-in; }
+
+        /* Estilos para os inputs dentro do modal de configurações */
+        .settings-input {
+            background-color: #0D0D0D;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            padding: 0.75rem 1rem;
+            width: 100%;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .settings-input:focus {
+            outline: none;
+            border-color: var(--primary-red);
+            box-shadow: 0 0 5px var(--primary-red-glow);
+        }
+        .settings-card {
+            background-color: #121212;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Estilo do botão da câmera no avatar */
+        .camera-btn {
+            background-color: rgba(30, 30, 30, 0.8);
+            border: 1px solid #555;
+            transition: background-color 0.2s;
+        }
+        .camera-btn:hover {
+            background-color: rgba(45, 45, 45, 0.9);
+        }
+
+        /* Container para o input de senha e o ícone de olho */
+        .settings-input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Ícone de olho para mostrar/ocultar senha */
+        .password-toggle {
+            position: absolute;
+            right: 1rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .password-toggle:hover {
+            color: var(--text-primary);
+        }
+
+        /* Efeito de brilho para ícones de ação na tabela */
+        .action-icon-glow {
+            transition: color 0.2s ease-in-out, filter 0.2s ease-in-out;
+        }
+        .action-icon-glow:hover {
+            color: var(--primary-red);
+            filter: drop-shadow(0 0 5px var(--primary-red-glow));
+        }
+        
+        /* Animações de entrada para modais e pop-ups */
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-modal-enter { animation: scaleIn 0.2s ease-out forwards; }
+        
+        @keyframes popupEnter {
+            from { opacity: 0; transform: scale(0.95) translateY(-5px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-popup-enter {
+            transform-origin: top right;
+            animation: popupEnter 0.15s ease-out forwards;
+        }
+        
+        /* Efeito de hover sutil para as linhas da tabela */
+        #domains-table-body tr, #users-table-body tr { transition: background-color 0.2s ease-out; }
+        #domains-table-body tr:hover, #users-table-body tr:hover { background-color: rgba(255, 255, 255, 0.05); }
+        
+        /* Estilos para inputs de formulário genéricos (usados nos modais) */
+        .form-input {
+             background-color: var(--filter-bg);
+             border: 1px solid var(--filter-border);
+             color: white;
+             border-radius: 8px;
+             transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-red);
+            box-shadow: 0 0 5px var(--primary-red-glow);
+        }
+
+        /* Estilo das "tags" de grupo na tabela de usuários */
+        .group-tag {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            text-align: center;
+            min-width: 80px;
+        }
+        .group-shyder {
+            background-color: #2a080a;
+            color: var(--primary-red);
+            border: 1px solid var(--primary-red);
+        }
+        .group-otis {
+            background-color: #2a2a2a;
+            color: var(--text-secondary);
+            border: 1px solid #444;
+        }
+
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- ============== BARRA LATERAL (SIDEBAR) ============== -->
+    <aside class="sidebar w-64 min-w-64 flex-shrink-0 flex flex-col p-4 border-r border-gray-800">
+        <!-- Logo -->
+        <div class="flex items-center gap-2 mb-10">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 0 5px var(--primary-red-glow));">
+                <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" fill="#121212" stroke="#E50914" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M2 7L12 12L22 7" stroke="#E50914" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M12 22V12" stroke="#E50914" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h1 class="text-xl font-bold">SHYDER <span class="text-gray-400">Network</span></h1>
+        </div>
+        <!-- Navegação Principal -->
+        <nav class="flex flex-col gap-2 flex-grow">
+            <a href="#" class="nav-link flex items-center gap-3 p-3 transition-colors btn-effect" data-page="dashboard"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+            <a href="#" class="nav-link flex items-center gap-3 p-3 transition-colors btn-effect" data-page="domains"><i data-lucide="globe"></i> Domínios</a>
+            <a href="#" class="nav-link flex items-center gap-3 p-3 transition-colors btn-effect" data-page="users"><i data-lucide="users"></i> Usuários</a>
+            <a href="#" class="nav-link flex items-center gap-3 p-3 transition-colors btn-effect" data-page="reports"><i data-lucide="bar-chart-3"></i> Relatórios</a>
+            <hr class="border-gray-700 my-4">
+            <!-- Links Externos -->
+        </nav>
+        <!-- Botão de Sair -->
+        <div class="mt-auto"><a href="#" class="nav-link flex items-center gap-3 p-3 text-gray-400 hover:text-white transition-colors btn-effect"><i data-lucide="log-out"></i> Sair</a></div>
+    </aside>
+
+    <!-- ============== CONTEÚDO PRINCIPAL ============== -->
+    <main class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Cabeçalho Superior -->
+        <header class="flex items-center justify-end p-4 gap-4 border-b border-gray-800 flex-shrink-0">
+            <!-- Ícone de Sino (sem funcionalidade de pop-up) -->
+            <button class="text-gray-400 hover:text-white p-2 rounded-full transition-colors hover:bg-gray-800 btn-effect"><i data-lucide="bell"></i></button>
+            
+            <!-- Menu do Usuário -->
+            <div class="relative">
+                <div id="user-menu-btn" class="flex items-center gap-3 cursor-pointer p-1 rounded-lg hover:bg-gray-800 transition-colors">
+                    <img src="https://placehold.co/40x40/E50914/FFFFFF?text=YC" alt="Avatar do usuário" class="w-10 h-10 rounded-full border-2 border-primary-red">
+                    <div><p class="font-semibold">Yago Cembrani</p><p class="text-sm text-gray-400">Admin</p></div>
+                    <i data-lucide="chevron-down" class="text-gray-400"></i>
+                </div>
+                <!-- Pop-up do Menu de Usuário -->
+                <div id="user-menu-popup" class="hidden absolute top-full right-0 mt-2 w-56 bg-card-bg border border-gray-700 rounded-xl shadow-2xl z-20 overflow-hidden">
+                    <div class="p-2">
+                        <a href="#" class="user-menu-item flex items-center gap-3 px-3 py-2 text-sm text-gray-300 rounded-md"><i data-lucide="user" class="w-4 h-4 text-gray-400"></i><span>Meu Perfil</span></a>
+                        <a href="#" id="popup-settings-btn" class="user-menu-item flex items-center gap-3 px-3 py-2 text-sm text-gray-300 rounded-md"><i data-lucide="settings" class="w-4 h-4 text-gray-400"></i><span>Configurações</span></a>
+                        <hr class="border-gray-700 my-1">
+                        <a href="#" class="user-menu-item flex items-center gap-3 px-3 py-2 text-sm text-red-500 rounded-md"><i data-lucide="log-out" class="w-4 h-4"></i><span>Sair</span></a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Botão de Configurações Principal -->
+            <button id="main-settings-btn" class="text-gray-400 hover:text-white p-2 rounded-full transition-colors hover:bg-gray-800 btn-effect"><i data-lucide="settings"></i></button>
+        </header>
+
+        <!-- Container das Páginas -->
+        <div class="p-8 flex-grow">
+            <!-- PÁGINA DE DOMÍNIOS -->
+            <div id="page-domains" class="page-content hidden">
+                <h2 class="text-3xl font-bold mb-6">Domínios</h2>
+                <div class="card p-6">
+                    <!-- Filtros da Tabela -->
+                    <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                        <div class="flex items-center gap-2 filter-input flex-grow">
+                            <i data-lucide="search" class="text-gray-400"></i>
+                            <input type="text" placeholder="Buscar nome, usuários ou país..." class="bg-transparent focus:outline-none w-full">
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <!-- Select Customizado para Status -->
+                            <div class="relative" data-custom-select>
+                                <button class="custom-select-button flex items-center justify-between w-40">
+                                    <span class="selected-value">Status</span>
+                                    <i data-lucide="chevron-down" class="w-5 h-5"></i>
+                                </button>
+                                <div class="custom-select-options hidden absolute top-full left-0 mt-1 w-full rounded-md shadow-lg z-10">
+                                    <div class="p-2 cursor-pointer" data-value="all">Status</div>
+                                    <div class="p-2 cursor-pointer" data-value="ativo">Ativo</div>
+                                    <div class="p-2 cursor-pointer" data-value="desativo">Desativo</div>
+                                    <div class="p-2 cursor-pointer" data-value="pendente">Pendente</div>
+                                </div>
+                            </div>
+                            <input type="date" class="filter-input">
+                            <button id="add-domain-btn" class="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg font-semibold whitespace-nowrap"><i data-lucide="plus"></i> Adicionar Domínio</button>
+                        </div>
+                    </div>
+                    <!-- Tabela de Domínios -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="table-header">
+                                <tr><th class="p-3">ID</th><th class="p-3">DOMÍNIO</th><th class="p-3">DATA</th><th class="p-3">STATUS</th><th class="p-3 text-center">AÇÕES</th></tr>
+                            </thead>
+                            <tbody id="domains-table-body">
+                                <tr class="border-b border-gray-800"><td class="p-3">#8721</td><td class="p-3">shycloud.com</td><td class="p-3">28/03/2025</td><td class="p-3"><span class="bg-red-500 text-white px-2 py-1 text-xs rounded-full">Desativo</span></td><td class="p-3 flex justify-center gap-2"><button class="text-gray-400 action-settings btn-effect action-icon-glow"><i data-lucide="settings"></i></button><button class="text-gray-400 action-delete btn-effect action-icon-glow"><i data-lucide="trash-2"></i></button></td></tr>
+                                <tr class="border-b border-gray-800"><td class="p-3">#8654</td><td class="p-3">otsmail.online</td><td class="p-3">30/04/2025</td><td class="p-3"><span class="bg-green-500 text-white px-2 py-1 text-xs rounded-full">Ativo</span></td><td class="p-3 flex justify-center gap-2"><button class="text-gray-400 action-settings btn-effect action-icon-glow"><i data-lucide="settings"></i></button><button class="text-gray-400 action-delete btn-effect action-icon-glow"><i data-lucide="trash-2"></i></button></td></tr>
+                                <tr class="border-b border-gray-800"><td class="p-3">#8532</td><td class="p-3">shyder.cloud</td><td class="p-3">16/06/2025</td><td class="p-3"><span class="bg-green-500 text-white px-2 py-1 text-xs rounded-full">Ativo</span></td><td class="p-3 flex justify-center gap-2"><button class="text-gray-400 action-settings btn-effect action-icon-glow"><i data-lucide="settings"></i></button><button class="text-gray-400 action-delete btn-effect action-icon-glow"><i data-lucide="trash-2"></i></button></td></tr>
+                                <tr class="border-b border-gray-800"><td class="p-3">#9010</td><td class="p-3">pendingdomain.com</td><td class="p-3">16/09/2025</td><td class="p-3"><span class="bg-yellow-500 text-white px-2 py-1 text-xs rounded-full">Pendente</span></td><td class="p-3 flex justify-center gap-2"><button class="text-gray-400 action-settings btn-effect action-icon-glow"><i data-lucide="settings"></i></button><button class="text-gray-400 action-delete btn-effect action-icon-glow"><i data-lucide="trash-2"></i></button></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Paginação -->
+                    <div class="flex justify-between items-center mt-4 text-sm text-gray-400">
+                        <p>Mostrando 1 de 4 domínios</p>
+                        <div class="flex items-center gap-2">
+                            <button class="p-2 rounded hover:bg-gray-700 btn-effect"><i data-lucide="chevron-left"></i></button>
+                            <span class="bg-primary-red rounded px-3 py-1">1</span>
+                            <button class="p-2 rounded hover:bg-gray-700 btn-effect"><i data-lucide="chevron-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- PÁGINA DE USUÁRIOS -->
+            <div id="page-users" class="page-content hidden">
+                 <h2 class="text-3xl font-bold mb-6">Usuários</h2>
+                 <div class="card p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                        <div class="flex items-center gap-2 filter-input flex-grow">
+                            <i data-lucide="search" class="text-gray-400"></i>
+                            <input type="text" placeholder="Buscar por nome ou e-mail..." class="bg-transparent focus:outline-none w-full">
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <!-- Select Customizado para Grupos -->
+                            <div class="relative" data-custom-select>
+                                <button class="custom-select-button flex items-center justify-between w-48">
+                                    <span class="selected-value">Todos os grupos</span>
+                                    <i data-lucide="chevron-down" class="w-5 h-5"></i>
+                                </button>
+                                <div class="custom-select-options hidden absolute top-full left-0 mt-1 w-full rounded-md shadow-lg z-10">
+                                    <div class="p-2 cursor-pointer" data-value="all">Todos os grupos</div>
+                                    <div class="p-2 cursor-pointer" data-value="shyder">SHYDER</div>
+                                    <div class="p-2 cursor-pointer" data-value="otis">OTIS</div>
+                                </div>
+                            </div>
+                            <button id="add-user-btn" class="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg font-semibold whitespace-nowrap"><i data-lucide="plus"></i> Adicionar Usuário</button>
+                        </div>
+                    </div>
+                    <!-- Tabela de Usuários -->
+                    <div class="overflow-x-auto"><table class="w-full text-left"><thead class="table-header"><tr><th class="p-3">ID</th><th class="p-3">USUÁRIO</th><th class="p-3">EMAIL</th><th class="p-3">GRUPO</th><th class="p-3 text-center">AÇÕES</th></tr></thead><tbody id="users-table-body">
+                        <tr data-id="8721"><td class="p-3">#8721</td><td class="p-3">usuario1</td><td class="p-3">usuario1@gmail.com</td><td class="p-3"><span class="group-tag group-shyder">SHYDER</span></td><td class="p-3 flex justify-center gap-2"><button class="text-gray-400 action-edit btn-effect action-icon-glow"><i data-lucide="edit"></i></button><button class="text-gray-400 action-delete btn-effect action-icon-glow"><i data-lucide="trash-2"></i></button></td></tr>
+                        <tr data-id="8654"><td class="p-3">#8654</td><td>Leandro</td><td>leandro@gmail.com</td><td class="p-3"><span class="group-tag group-otis">OTIS</span></td><td class="p-3 flex justify-center gap-2"><button class="text-gray-400 action-edit btn-effect action-icon-glow"><i data-lucide="edit"></i></button><button class="text-gray-400 action-delete btn-effect action-icon-glow"><i data-lucide="trash-2"></i></button></td></tr>
+                        <tr data-id="8532"><td class="p-3">#8532</td><td>Dev</td><td>dev@shydercloud.com</td><td class="p-3"><span class="group-tag group-otis">OTIS</span></td><td class="p-3 flex justify-center gap-2"><button class="text-gray-400 action-edit btn-effect action-icon-glow"><i data-lucide="edit"></i></button><button class="text-gray-400 action-delete btn-effect action-icon-glow"><i data-lucide="trash-2"></i></button></td></tr>
+                    </tbody></table></div>
+                      <div class="flex justify-between items-center mt-4 text-sm text-gray-400"><p>Mostrando 1 de 7 usuários</p><div class="flex items-center gap-2"><button class="p-2 rounded hover:bg-gray-700 btn-effect"><i data-lucide="chevron-left"></i></button><span class="bg-primary-red rounded px-3 py-1">1</span><button class="p-2 rounded hover:bg-gray-700 btn-effect"><i data-lucide="chevron-right"></i></button></div></div>
+                 </div>
+            </div>
+             <!-- PÁGINA DE DASHBOARD (inicialmente visível) -->
+            <div id="page-dashboard" class="page-content">
+                 <h1 class="text-3xl font-bold">Dashboard</h1><p class="text-gray-400 mt-2">Bem-vindo ao seu painel de administração.</p>
+            </div>
+             <!-- PÁGINA DE RELATÓRIOS -->
+            <div id="page-reports" class="page-content hidden">
+                  <h1 class="text-3xl font-bold mb-6">Relatórios</h1>
+                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                      <div class="card p-5 flex items-center gap-4"><div class="p-3 bg-red-500/20 rounded-lg"><i data-lucide="globe" class="text-primary-red"></i></div><div><p class="text-gray-400 text-sm">Domínios Ativos</p><p class="text-2xl font-bold">142</p></div></div>
+                      <div class="card p-5 flex items-center gap-4"><div class="p-3 bg-green-500/20 rounded-lg"><i data-lucide="users" class="text-green-500"></i></div><div><p class="text-gray-400 text-sm">Total de Usuários</p><p class="text-2xl font-bold">890</p></div></div>
+                      <div class="card p-5 flex items-center gap-4"><div class="p-3 bg-blue-500/20 rounded-lg"><i data-lucide="server" class="text-blue-500"></i></div><div><p class="text-gray-400 text-sm">Servidores Online</p><p class="text-2xl font-bold">23</p></div></div>
+                      <div class="card p-5 flex items-center gap-4"><div class="p-3 bg-yellow-500/20 rounded-lg"><i data-lucide="alert-triangle" class="text-yellow-500"></i></div><div><p class="text-gray-400 text-sm">Alertas Críticos</p><p class="text-2xl font-bold">3</p></div></div>
+                 </div>
+                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      <div class="card p-6"><h3 class="font-semibold mb-4">Novos Domínios por Mês</h3><div class="relative h-80"><canvas id="domainsChart"></canvas></div></div>
+                      <div class="card p-6"><h3 class="font-semibold mb-4">Distribuição de Usuários</h3><div class="relative h-80"><canvas id="usersChart"></canvas></div></div>
+                 </div>
+            </div>
+        </div>
+        <!-- Rodapé -->
+        <footer class="text-center p-4 text-gray-500 text-sm border-t border-gray-800 flex-shrink-0">Copyright &copy; 2025 SHYDER. Todos os direitos reservados.</footer>
+    </main>
+
+    <!-- ============== SEÇÃO DE MODAIS ============== -->
+    <!-- Modal de Configurações -->
+    <div id="settings-modal" class="fixed inset-0 z-50 items-center justify-center hidden"><div class="modal-overlay absolute inset-0"></div><div class="modal-content bg-black relative w-full max-w-4xl rounded-lg shadow-lg flex flex-col"><div class="flex items-center justify-between p-4 border-b border-border-color"><h3 class="text-xl font-semibold text-white">Configurações</h3><button type="button" class="modal-cancel-btn text-gray-400 bg-transparent hover:bg-gray-600 hover:text-white rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center btn-effect"><i data-lucide="x" class="w-4 h-4"></i></button></div><div class="p-6 flex-grow"><div class="grid grid-cols-1 md:grid-cols-2 gap-6"><div class="settings-card space-y-4"><h4 class="font-bold text-lg text-white">DADOS PESSOAIS</h4><div class="relative w-24 h-24 mx-auto"><img src="https://placehold.co/96x96/E50914/FFFFFF?text=YC" class="rounded-full w-full h-full object-cover"><button class="camera-btn absolute -bottom-1 -right-1 p-2 rounded-full btn-effect"><i data-lucide="camera" class="w-4 h-4 text-white"></i></button></div><div><label class="text-sm text-gray-400">Nome completo</label><input type="text" value="Yago Cembrani" class="settings-input mt-2"></div><div><label class="text-sm text-gray-400">E-mail</label><input type="email" value="yago@shyder.com" class="settings-input mt-2"></div></div><div class="settings-card"><h4 class="font-bold text-lg text-white">ALTERAR SENHA</h4><div class="flex-grow flex flex-col space-y-4"><div><label class="text-sm text-gray-400">Senha atual</label><div class="settings-input-wrapper mt-2"><input type="password" placeholder="••••••••" class="settings-input pr-10"><i data-lucide="eye" class="password-toggle"></i></div></div><div><label class="text-sm text-gray-400">Nova senha</label><div class="settings-input-wrapper mt-2"><input type="password" placeholder="••••••••" class="settings-input pr-10"><i data-lucide="eye" class="password-toggle"></i></div></div><div><label class="text-sm text-gray-400">Confirmar nova senha</label><div class="settings-input-wrapper mt-2"><input type="password" placeholder="••••••••" class="settings-input pr-10"><i data-lucide="eye" class="password-toggle"></i></div></div><button class="mt-auto w-full btn-primary px-6 py-2.5 rounded-lg font-semibold">Alterar Senha</button></div></div></div></div><div class="flex items-center justify-end p-4 border-t border-border-color gap-4"><button type="button" class="btn-primary px-8 py-2.5 rounded-lg font-semibold">Salvar Alterações</button></div></div></div>
+    
+    <!-- Modal para Adicionar Domínio -->
+    <div id="add-domain-modal" class="fixed inset-0 z-50 items-center justify-center hidden"><div class="modal-overlay absolute inset-0"></div><div class="modal-content relative w-full max-w-2xl rounded-lg shadow-lg flex flex-col"><div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t border-gray-600"><h3 class="text-xl font-semibold text-white">Adicionar Novo Domínio</h3><button type="button" class="modal-cancel-btn text-gray-400 bg-transparent hover:bg-gray-600 hover:text-white rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center btn-effect"><i data-lucide="x" class="w-4 h-4"></i></button></div><div class="p-6 space-y-4"><div><label for="new-domain-id" class="block mb-2 text-sm font-medium text-gray-300">ID do Domínio</label><input type="text" id="new-domain-id" class="form-input text-sm p-2.5 w-full" placeholder="#8888" required></div><div><label for="new-domain-name" class="block mb-2 text-sm font-medium text-gray-300">Domínio</label><input type="text" id="new-domain-name" class="form-input text-sm p-2.5 w-full" placeholder="exemplo.com" required></div><div><label for="new-domain-date" class="block mb-2 text-sm font-medium text-gray-300">Data de Adição</label><input type="date" id="new-domain-date" class="form-input text-sm p-2.5 w-full" required></div></div><div class="flex items-center justify-end p-6 border-t border-gray-700 gap-4"><button type="button" class="btn-secondary px-6 py-2.5 rounded-lg modal-cancel-btn">Cancelar</button><button id="save-domain-btn" type="button" class="btn-primary px-6 py-2.5 rounded-lg font-semibold">Salvar Domínio</button></div></div></div>
+    
+    <!-- Modal para Adicionar Usuário -->
+    <div id="add-user-modal" class="fixed inset-0 z-50 items-center justify-center hidden"><div class="modal-overlay absolute inset-0"></div><div class="modal-content relative w-full max-w-2xl rounded-lg shadow-lg flex flex-col"><div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t border-gray-600"><h3 class="text-xl font-semibold text-white">Adicionar Novo Usuário</h3><button type="button" class="modal-cancel-btn text-gray-400 bg-transparent hover:bg-gray-600 hover:text-white rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center btn-effect"><i data-lucide="x" class="w-4 h-4"></i></button></div><div class="p-6 flex-grow space-y-6"><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label for="user-name" class="block mb-2 text-sm font-medium text-gray-300">Nome do User</label><input type="text" id="user-name" class="form-input p-2.5 w-full" placeholder="João Silva" required></div><div><label for="user-email" class="block mb-2 text-sm font-medium text-gray-300">E-mail do User</label><input type="email" id="user-email" class="form-input p-2.5 w-full" placeholder="joao@exemplo.com" required></div></div><div><label for="user-password" class="block mb-2 text-sm font-medium text-gray-300">Senha</label><input type="password" id="user-password" class="form-input p-2.5 w-full" placeholder="••••••••" required></div><div><h4 class="text-base font-semibold mb-2">Configuração de Acesso</h4><div class="border border-gray-700 rounded-lg max-h-48 overflow-y-auto p-4 space-y-3"><div class="flex items-center justify-between pb-2 border-b border-gray-700"><label for="select-all-domains" class="font-semibold text-white text-sm">Selecionar todos os domínios</label><input type="checkbox" id="select-all-domains" class="w-5 h-5 text-primary-red bg-gray-700 border-gray-600 rounded focus:ring-primary-red"></div><div class="flex items-center"><input id="domain-1" type="checkbox" class="domain-checkbox w-4 h-4 text-primary-red bg-gray-700 border-gray-600 rounded focus:ring-primary-red"><label for="domain-1" class="ml-2 text-sm font-medium text-gray-300">shycloud.com</label></div><div class="flex items-center"><input id="domain-2" type="checkbox" class="domain-checkbox w-4 h-4 text-primary-red bg-gray-700 border-gray-600 rounded focus:ring-primary-red"><label for="domain-2" class="ml-2 text-sm font-medium text-gray-300">otsmail.online</label></div><div class="flex items-center"><input id="domain-3" type="checkbox" class="domain-checkbox w-4 h-4 text-primary-red bg-gray-700 border-gray-600 rounded focus:ring-primary-red"><label for="domain-3" class="ml-2 text-sm font-medium text-gray-300">shyder.cloud</label></div></div></div></div><div class="flex items-center justify-end p-6 border-t border-gray-700 gap-4"><button type="button" class="btn-secondary px-6 py-2.5 rounded-lg modal-cancel-btn">Cancelar</button><button id="save-user-btn" type="button" class="btn-primary px-6 py-2.5 rounded-lg font-semibold">Salvar Usuário</button></div></div></div>
+
+    <!-- Modal para Editar Usuário -->
+    <div id="edit-user-modal" class="fixed inset-0 z-50 items-center justify-center hidden"><div class="modal-overlay absolute inset-0"></div><div class="modal-content relative w-full max-w-2xl rounded-lg shadow-lg flex flex-col"><div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t border-gray-600"><h3 class="text-xl font-semibold text-white">Editar Usuário</h3><button type="button" class="modal-cancel-btn text-gray-400 bg-transparent hover:bg-gray-600 hover:text-white rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center btn-effect"><i data-lucide="x" class="w-4 h-4"></i></button></div><div class="p-6 flex-grow space-y-6"><input type="hidden" id="edit-user-id"><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label for="edit-user-name" class="block mb-2 text-sm font-medium text-gray-300">Nome do User</label><input type="text" id="edit-user-name" class="form-input p-2.5 w-full" required></div><div><label for="edit-user-email" class="block mb-2 text-sm font-medium text-gray-300">E-mail do User</label><input type="email" id="edit-user-email" class="form-input p-2.5 w-full" required></div></div></div><div class="flex items-center justify-end p-6 border-t border-gray-700 gap-4"><button type="button" class="btn-secondary px-6 py-2.5 rounded-lg modal-cancel-btn">Cancelar</button><button id="update-user-btn" type="button" class="btn-primary px-6 py-2.5 rounded-lg font-semibold">Salvar Alterações</button></div></div></div>
+    
+    <!-- Modal de Configurações do Domínio -->
+    <div id="domain-settings-modal" class="fixed inset-0 z-50 items-center justify-center hidden"><div class="modal-overlay absolute inset-0"></div><div class="modal-content relative w-full max-w-2xl rounded-lg shadow-lg flex flex-col"><div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t border-gray-600"><h3 class="text-xl font-semibold text-white">Configurações do Domínio: <span id="domain-settings-name" class="text-primary-red"></span></h3><button type="button" class="modal-cancel-btn text-gray-400 bg-transparent hover:bg-gray-600 hover:text-white rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center btn-effect"><i data-lucide="x" class="w-4 h-4"></i></button></div><div class="p-6 space-y-4"><h4 class="text-lg font-semibold mb-3">Gerenciar Acesso de Usuários</h4><div class="border border-gray-700 rounded-lg max-h-64 overflow-y-auto p-4 space-y-3"><div class="flex items-center"><input id="user-access-1" type="checkbox" class="w-4 h-4 text-primary-red bg-gray-700 border-gray-600 rounded focus:ring-primary-red"><label for="user-access-1" class="ml-3 text-sm font-medium text-gray-300">Leandro (leandro@gmail.com)</label></div><div class="flex items-center"><input id="user-access-2" type="checkbox" class="w-4 h-4 text-primary-red bg-gray-700 border-gray-600 rounded focus:ring-primary-red" checked><label for="user-access-2" class="ml-3 text-sm font-medium text-gray-300">Yago Cembrani (yago@shyder.com)</label></div><div class="flex items-center"><input id="user-access-3" type="checkbox" class="w-4 h-4 text-primary-red bg-gray-700 border-gray-600 rounded focus:ring-primary-red"><label for="user-access-3" class="ml-3 text-sm font-medium text-gray-300">Gabriela Ramos (gabi@shyder.com)</label></div><div class="flex items-center"><input id="user-access-4" type="checkbox" class="w-4 h-4 text-primary-red bg-gray-700 border-gray-600 rounded focus:ring-primary-red" checked><label for="user-access-4" class="ml-3 text-sm font-medium text-gray-300">Nicola Maia (nicola@shyder.com)</label></div><div class="flex items-center"><input id="user-access-5" type="checkbox" class="w-4 h-4 text-primary-red bg-gray-700 border-gray-600 rounded focus:ring-primary-red"><label for="user-access-5" class="ml-3 text-sm font-medium text-gray-300">Dev (dev@shydercloud.com)</label></div></div></div><div class="flex items-center justify-end p-6 border-t border-gray-700 gap-4"><button type="button" class="btn-secondary px-6 py-2.5 rounded-lg modal-cancel-btn">Cancelar</button><button id="save-domain-settings-btn" type="button" class="btn-primary px-6 py-2.5 rounded-lg font-semibold">Salvar Alterações</button></div></div></div>
+    
+    <!-- Modais Auxiliares (Loading, Toast, Confirmação) -->
+    <div id="loading-modal" class="fixed inset-0 z-[60] items-center justify-center hidden bg-black bg-opacity-60 backdrop-filter backdrop-blur-sm"><div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary-red"></div></div>
+    <div id="toast-container" class="fixed top-5 right-5 z-[70] w-full max-w-xs space-y-2"></div>
+    <div id="confirmation-modal" class="fixed inset-0 z-50 items-center justify-center hidden"><div class="modal-overlay absolute inset-0"></div><div class="modal-content relative w-full max-w-md rounded-lg shadow-lg flex flex-col p-6"><div class="text-center"><i data-lucide="alert-triangle" class="mx-auto mb-4 text-yellow-400 w-14 h-14"></i><h3 class="mb-5 text-lg font-normal text-gray-300">Você tem certeza?</h3><p class="mb-6 text-sm text-gray-400">Esta ação não pode ser desfeita. Você realmente deseja excluir este item?</p><div class="flex justify-center gap-4"><button id="cancel-delete-btn" type="button" class="btn-secondary px-6 py-2.5 rounded-lg">Cancelar</button><button id="confirm-delete-btn" type="button" class="btn-primary px-6 py-2.5 rounded-lg font-semibold">Sim, tenho certeza</button></div></div></div></div>
+
+    <!-- ============== SCRIPT JAVASCRIPT ============== -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Inicializa a biblioteca de ícones
+            lucide.createIcons();
+
+            // --- Lógica para o Select Customizado ---
+            document.querySelectorAll('[data-custom-select]').forEach(wrapper => {
+                const button = wrapper.querySelector('.custom-select-button');
+                const optionsContainer = wrapper.querySelector('.custom-select-options');
+                const selectedValueSpan = button.querySelector('.selected-value');
+
+                // Abre/fecha a lista de opções
+                button.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    optionsContainer.classList.toggle('hidden');
+                });
+
+                // Seleciona uma opção e fecha o dropdown
+                optionsContainer.addEventListener('click', (e) => {
+                    const option = e.target.closest('[data-value]');
+                    if (option) {
+                        selectedValueSpan.textContent = option.textContent;
+                        optionsContainer.classList.add('hidden');
+                        console.log('Selected:', option.dataset.value); // Ação de filtro iria aqui
+                    }
+                });
+            });
+            
+            // Fecha todos os selects customizados se clicar fora deles
+             document.addEventListener('click', (e) => {
+                 document.querySelectorAll('.custom-select-options').forEach(options => {
+                    if (!options.parentElement.contains(e.target)) {
+                        options.classList.add('hidden');
+                    }
+                });
+            });
+
+
+            // --- Navegação entre Páginas ---
+            const navLinks = document.querySelectorAll('.nav-link[data-page]');
+            const pages = document.querySelectorAll('.page-content');
+            
+            function showPage(pageId) {
+                // Esconde todas as páginas
+                pages.forEach(page => page.classList.add('hidden'));
+                const currentPage = document.getElementById(`page-${pageId}`);
+                if(currentPage) currentPage.classList.remove('hidden');
+                
+                // Atualiza o link ativo na sidebar
+                navLinks.forEach(link => link.classList.remove('active'));
+                const activeLink = document.querySelector(`.nav-link[data-page="${pageId}"]`);
+                if(activeLink) activeLink.classList.add('active');
+                
+                // Renderiza os gráficos se a página de relatórios for aberta
+                if (pageId === 'reports') renderCharts();
+            }
+            showPage('domains'); // Exibe a página de domínios por padrão
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    showPage(link.dataset.page);
+                });
+            });
+            
+            // --- Lógica para Modais e Pop-ups ---
+            const modals = {
+                addDomain: document.getElementById('add-domain-modal'),
+                addUser: document.getElementById('add-user-modal'),
+                editUser: document.getElementById('edit-user-modal'),
+                domainSettings: document.getElementById('domain-settings-modal'),
+                settings: document.getElementById('settings-modal'),
+                loading: document.getElementById('loading-modal'),
+                confirmation: document.getElementById('confirmation-modal'),
+            };
+
+            const popups = {
+                userMenu: document.getElementById('user-menu-popup'),
+            };
+
+            // Funções para abrir e fechar modais
+            const openModal = (modal) => { 
+                if (!modal) return;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                const content = modal.querySelector('.modal-content');
+                if (content) content.classList.add('animate-modal-enter');
+                lucide.createIcons(); // Recria ícones dentro do modal
+            };
+            const closeModal = (modal) => { 
+                if (!modal) return;
+                const content = modal.querySelector('.modal-content');
+                if (content) content.classList.remove('animate-modal-enter');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            // Função para alternar a visibilidade dos pop-ups do cabeçalho
+            const togglePopup = (popup) => {
+                if (!popup) return;
+                const isHidden = popup.classList.contains('hidden');
+                // Fecha outros pop-ups abertos
+                Object.values(popups).forEach(p => {
+                    if (p && p !== popup) {
+                        p.classList.add('hidden');
+                        p.classList.remove('animate-popup-enter');
+                    }
+                });
+                // Abre ou fecha o pop-up atual
+                if (isHidden) {
+                    popup.classList.remove('hidden');
+                    popup.classList.add('animate-popup-enter');
+                } else {
+                    popup.classList.add('hidden');
+                    popup.classList.remove('animate-popup-enter');
+                }
+                lucide.createIcons();
+            };
+            
+            // --- Gatilhos de Eventos (Cliques em botões) ---
+            document.getElementById('add-domain-btn').addEventListener('click', () => openModal(modals.addDomain));
+            document.getElementById('add-user-btn').addEventListener('click', () => openModal(modals.addUser));
+            document.getElementById('user-menu-btn').addEventListener('click', (e) => { e.stopPropagation(); togglePopup(popups.userMenu); });
+            document.getElementById('main-settings-btn').addEventListener('click', () => openModal(modals.settings));
+            
+            // Abre o modal de configurações a partir do pop-up
+            document.getElementById('popup-settings-btn').addEventListener('click', (e) => {
+                e.preventDefault();
+                togglePopup(popups.userMenu);
+                openModal(modals.settings);
+            });
+
+            // Fecha modais ao clicar no overlay ou no botão de cancelar
+            document.querySelectorAll('.modal-overlay, .modal-cancel-btn').forEach(el => {
+                el.addEventListener('click', ({ currentTarget }) => {
+                    const modal = currentTarget.closest('.fixed');
+                    if (modal) closeModal(modal);
+                });
+            });
+
+            // Fecha pop-ups ao clicar fora deles
+            document.addEventListener('click', (e) => {
+                 if (!e.target.closest('.relative')) {
+                     Object.values(popups).forEach(p => {
+                         if (p) {
+                             p.classList.add('hidden');
+                             p.classList.remove('animate-popup-enter');
+                         }
+                     });
+                 }
+            });
+            
+            // --- Lógica das Notificações (Toast) ---
+            const toastContainer = document.getElementById('toast-container');
+            const showToast = (message, type = 'success') => {
+                if (!toastContainer) return;
+                const colors = { success: 'bg-green-500', error: 'bg-red-500', info: 'bg-blue-500' };
+                const icons = { success: 'check-circle', error: 'x-circle', info: 'info' };
+                const toast = document.createElement('div');
+                toast.className = `flex items-center w-full max-w-xs p-4 space-x-4 text-white ${colors[type] || 'bg-gray-500'} rounded-lg shadow-lg toast-enter`;
+                toast.innerHTML = `<div class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 rounded-lg"><i data-lucide="${icons[type] || 'alert-circle'}"></i></div><div class="text-sm font-normal">${message}</div>`;
+                toastContainer.appendChild(toast);
+                lucide.createIcons();
+                requestAnimationFrame(() => toast.classList.add('toast-enter-active'));
+                setTimeout(() => {
+                    toast.classList.remove('toast-enter-active');
+                    toast.classList.add('toast-exit-active');
+                    toast.addEventListener('transitionend', () => toast.remove());
+                }, 3000);
+            };
+
+            // --- Lógica de Ações (Salvar, Editar, Excluir) ---
+            // Salvar novo domínio
+            document.getElementById('save-domain-btn').addEventListener('click', () => {
+                const domainId = document.getElementById('new-domain-id').value;
+                const domainName = document.getElementById('new-domain-name').value;
+                const domainDate = document.getElementById('new-domain-date').value;
+                if (!domainId || !domainName || !domainDate) {
+                    showToast('Por favor, preencha todos os campos.', 'error');
+                    return;
+                }
+                closeModal(modals.addDomain);
+                openModal(modals.loading);
+                setTimeout(() => {
+                    closeModal(modals.loading);
+                    showToast('Domínio adicionado com sucesso!');
+                    const newRow = document.createElement('tr');
+                    newRow.className = 'border-b border-gray-800';
+                    const dateParts = domainDate.split('-');
+                    const formattedDate = `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
+                    newRow.innerHTML = `<td class="p-3">${domainId.startsWith('#') ? domainId : '#' + domainId}</td><td class="p-3">${domainName}</td><td class="p-3">${formattedDate}</td><td class="p-3"><span class="bg-yellow-500 text-white px-2 py-1 text-xs rounded-full">Pendente</span></td><td class="p-3 flex justify-center gap-2"><button class="text-gray-400 action-settings btn-effect action-icon-glow"><i data-lucide="settings"></i></button><button class="text-gray-400 action-delete btn-effect action-icon-glow"><i data-lucide="trash-2"></i></button></td>`;
+                    document.getElementById('domains-table-body').prepend(newRow);
+                    lucide.createIcons();
+                }, 1500);
+            });
+
+            // Salvar novo usuário
+             document.getElementById('save-user-btn').addEventListener('click', () => {
+                const userName = document.getElementById('user-name').value;
+                const userEmail = document.getElementById('user-email').value;
+                if (!userName || !userEmail) {
+                    showToast('Por favor, preencha nome e e-mail.', 'error');
+                    return;
+                }
+                closeModal(modals.addUser);
+                openModal(modals.loading);
+                setTimeout(() => {
+                    closeModal(modals.loading);
+                    showToast('Usuário adicionado com sucesso!');
+                    const newRow = document.createElement('tr');
+                    newRow.className = 'border-b border-gray-800';
+                    const newId = Math.floor(Math.random() * 1000) + 8000;
+                    newRow.dataset.id = newId;
+                    newRow.innerHTML = `<td class="p-3">#${newId}</td><td class="p-3">${userName}</td><td class="p-3">${userEmail}</td><td class="p-3"><span class="group-tag group-shyder">SHYDER</span></td><td class="p-3 flex justify-center gap-2"><button class="text-gray-400 action-edit btn-effect action-icon-glow"><i data-lucide="edit"></i></button><button class="text-gray-400 action-delete btn-effect action-icon-glow"><i data-lucide="trash-2"></i></button></td>`;
+                    document.getElementById('users-table-body').prepend(newRow);
+                    lucide.createIcons();
+                }, 1500);
+            });
+            
+            // Salvar configurações do domínio
+            document.getElementById('save-domain-settings-btn').addEventListener('click', () => {
+                closeModal(modals.domainSettings);
+                showToast('Permissões do domínio atualizadas!');
+            });
+            
+            // Atualizar usuário
+            document.getElementById('update-user-btn').addEventListener('click', () => {
+                const id = document.getElementById('edit-user-id').value;
+                const name = document.getElementById('edit-user-name').value;
+                const email = document.getElementById('edit-user-email').value;
+                const row = document.querySelector(`tr[data-id='${id}']`);
+                if(row) {
+                    row.cells[1].textContent = name;
+                    row.cells[2].textContent = email;
+                    closeModal(modals.editUser);
+                    showToast('Usuário atualizado com sucesso!');
+                } else {
+                    showToast('Erro ao encontrar usuário para atualizar.', 'error');
+                }
+            });
+
+            // --- Lógica para Mostrar/Ocultar Senha ---
+            document.querySelectorAll('.password-toggle').forEach(toggle => {
+                toggle.addEventListener('click', () => {
+                    const input = toggle.previousElementSibling;
+                    const isPassword = input.type === 'password';
+                    input.type = isPassword ? 'text' : 'password';
+                    toggle.setAttribute('data-lucide', isPassword ? 'eye-off' : 'eye');
+                    lucide.createIcons();
+                });
+            });
+
+            // --- Lógica para Ações na Tabela (Editar, Excluir, Configurações) ---
+            let itemToDelete = null;
+            document.body.addEventListener('click', (e) => {
+                const targetButton = e.target.closest('button');
+                if (!targetButton) return;
+                const row = targetButton.closest('tr');
+
+                // Ação de excluir
+                if (targetButton.classList.contains('action-delete')) {
+                    itemToDelete = row;
+                    openModal(modals.confirmation);
+                } 
+                // Ação de configurações do domínio
+                else if (targetButton.classList.contains('action-settings')) {
+                    if (row) {
+                        const domainName = row.cells[1].textContent;
+                        document.getElementById('domain-settings-name').textContent = domainName;
+                        openModal(modals.domainSettings);
+                    }
+                } 
+                // Ação de editar usuário
+                else if (targetButton.classList.contains('action-edit')) {
+                    if (row) {
+                        document.getElementById('edit-user-id').value = row.dataset.id;
+                        document.getElementById('edit-user-name').value = row.cells[1].textContent;
+                        document.getElementById('edit-user-email').value = row.cells[2].textContent;
+                        openModal(modals.editUser);
+                    }
+                }
+            });
+
+            // Confirmação de exclusão
+            document.getElementById('confirm-delete-btn').addEventListener('click', () => {
+                if (itemToDelete) {
+                    itemToDelete.remove();
+                    showToast('Item excluído com sucesso!');
+                    itemToDelete = null;
+                }
+                closeModal(modals.confirmation);
+            });
+            document.getElementById('cancel-delete-btn').addEventListener('click', () => { itemToDelete = null; closeModal(modals.confirmation); });
+            
+            // --- Lógica dos Gráficos ---
+            let domainsChartInstance, usersChartInstance;
+            function renderCharts() {
+                // Configurações globais dos gráficos
+                Chart.defaults.color = '#A0A0A0';
+                Chart.defaults.borderColor = '#2D2D2D';
+
+                const domainsCtx = document.getElementById('domainsChart');
+                if (!domainsCtx) return;
+                // Destrói o gráfico anterior para evitar sobreposição
+                if(domainsChartInstance) domainsChartInstance.destroy();
+                domainsChartInstance = new Chart(domainsCtx.getContext('2d'), {
+                    type: 'line',
+                    data: { labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun'], datasets: [{ label: 'Novos Domínios', data: [12, 19, 3, 5, 2, 3], borderColor: 'rgba(229, 9, 20, 1)', backgroundColor: 'rgba(229, 9, 20, 0.2)', fill: true, tension: 0.4 }] },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+
+                const usersCtx = document.getElementById('usersChart');
+                if (!usersCtx) return;
+                if(usersChartInstance) usersChartInstance.destroy();
+                usersChartInstance = new Chart(usersCtx.getContext('2d'), {
+                    type: 'doughnut',
+                    data: { labels: ['Grupo Shyder', 'Grupo OTIS', 'Sem Grupo'], datasets: [{ data: [300, 50, 100], backgroundColor: ['#E50914', '#3b82f6', '#444'], hoverOffset: 4 }] },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
+
